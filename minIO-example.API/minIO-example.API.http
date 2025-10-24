@@ -1,0 +1,71 @@
+@minIO_example.API_HostAddress = http://localhost:5135
+
+# MinIO Example API - Endpoints de prueba
+# Asegúrate de que tu servidor MinIO esté ejecutándose en localhost:9000
+# y que el bucket 'imagenes' exista
+
+### 1. Generar URL presignada para descargar (1 hora de expiración)
+GET {{minIO_example.API_HostAddress}}/api/example/presigned-url?bucketID=imagenes&objectName=perro_negro.png
+Accept: application/json
+
+### 2. Generar URL presignada con expiración personalizada (30 minutos)
+GET {{minIO_example.API_HostAddress}}/api/example/presigned-url-custom-expiry?bucketID=imagenes&objectName=perro_negro.png&expirySeconds=1800
+Accept: application/json
+
+### 3. Listar todos los objetos en un bucket
+GET {{minIO_example.API_HostAddress}}/api/example/list-objects?bucketID=imagenes
+Accept: application/json
+
+### 4. Listar objetos con prefijo (filtrar por carpeta)
+GET {{minIO_example.API_HostAddress}}/api/example/list-objects?bucketID=imagenes&prefix=fotos/
+Accept: application/json
+
+### 5. Verificar si existe un bucket
+GET {{minIO_example.API_HostAddress}}/api/example/bucket-exists?bucketID=imagenes
+Accept: application/json
+
+### 6. Verificar si existe un archivo específico
+GET {{minIO_example.API_HostAddress}}/api/example/object-exists?bucketID=imagenes&objectName=perro_negro.png
+Accept: application/json
+
+### 7. Subir archivo (usar nombre original) - NOTA: Requiere interfaz gráfica o herramienta que soporte multipart/form-data
+# POST {{minIO_example.API_HostAddress}}/api/example/upload?bucketID=imagenes
+# Content-Type: multipart/form-data
+# 
+# --boundary
+# Content-Disposition: form-data; name="file"; filename="mi_imagen.jpg"
+# Content-Type: image/jpeg
+# 
+# [datos del archivo]
+# --boundary--
+
+### 8. Generar URL presignada para subir archivo (cliente puede subir directamente a MinIO)
+GET {{minIO_example.API_HostAddress}}/api/example/upload-url?bucketID=imagenes&objectName=nueva_imagen.jpg&expirySeconds=3600
+Accept: application/json
+
+### 9. Subir archivo con nombre personalizado - NOTA: Requiere interfaz gráfica o herramienta que soporte multipart/form-data
+# POST {{minIO_example.API_HostAddress}}/api/example/upload-with-custom-name?bucketID=imagenes&objectName=mi_foto_personalizada.jpg
+# Content-Type: multipart/form-data
+# 
+# --boundary
+# Content-Disposition: form-data; name="file"; filename="archivo_original.jpg"
+# Content-Type: image/jpeg
+# 
+# [datos del archivo]
+# --boundary--
+
+### 10. Ejemplo de uso completo: Verificar bucket, listar archivos y obtener URL
+GET {{minIO_example.API_HostAddress}}/api/example/bucket-exists?bucketID=imagenes
+Accept: application/json
+
+###
+
+GET {{minIO_example.API_HostAddress}}/api/example/list-objects?bucketID=imagenes
+Accept: application/json
+
+###
+
+GET {{minIO_example.API_HostAddress}}/api/example/presigned-url?bucketID=imagenes&objectName=perro_negro.png
+Accept: application/json
+
+###
