@@ -34,6 +34,16 @@ public class ImageUploadController : ControllerBase
 
         try
         {
+            // Check if bucket exists, create if it doesn't
+            var bucketExists = await minioClient.BucketExistsAsync(new BucketExistsArgs()
+                .WithBucket(bucketID));
+
+            if (!bucketExists)
+            {
+                await minioClient.MakeBucketAsync(new MakeBucketArgs()
+                    .WithBucket(bucketID));
+            }
+
             using var stream = file.OpenReadStream();
             
             await minioClient.PutObjectAsync(new PutObjectArgs()
@@ -41,8 +51,7 @@ public class ImageUploadController : ControllerBase
                 .WithObject(file.FileName)
                 .WithStreamData(stream)
                 .WithObjectSize(file.Length)
-                .WithContentType(file.ContentType))
-                .ConfigureAwait(false);
+                .WithContentType(file.ContentType));
 
             return Ok($"Image '{file.FileName}' uploaded successfully to bucket '{bucketID}'");
         }
@@ -74,6 +83,16 @@ public class ImageUploadController : ControllerBase
 
         try
         {
+            // Check if bucket exists, create if it doesn't
+            var bucketExists = await minioClient.BucketExistsAsync(new BucketExistsArgs()
+                .WithBucket(bucketID));
+
+            if (!bucketExists)
+            {
+                await minioClient.MakeBucketAsync(new MakeBucketArgs()
+                    .WithBucket(bucketID));
+            }
+
             using var stream = file.OpenReadStream();
             
             await minioClient.PutObjectAsync(new PutObjectArgs()
@@ -81,8 +100,7 @@ public class ImageUploadController : ControllerBase
                 .WithObject(imageName)
                 .WithStreamData(stream)
                 .WithObjectSize(file.Length)
-                .WithContentType(file.ContentType))
-                .ConfigureAwait(false);
+                .WithContentType(file.ContentType));
 
             return Ok($"Image uploaded as '{imageName}' to bucket '{bucketID}'");
         }
@@ -103,21 +121,28 @@ public class ImageUploadController : ControllerBase
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetUploadUrl(string bucketID, string imageName, int expirySeconds = 3600)
     {
-        // Validar nombre del bucket
         if (!IsValidBucketName(bucketID))
             return BadRequest("Bucket name must be lowercase, only letters, numbers, hyphens and dots allowed. Example: 'my-images' or 'perros'");
 
-        // Validar límites de expiración
-        if (expirySeconds < 1 || expirySeconds > 604800)
-            return BadRequest("expirySeconds debe estar entre 1 y 604800 segundos (7 días máximo)");
+        if (!IsValidExpiryTime(expirySeconds))
+            return BadRequest("expirySeconds must be between 1 and 604800 seconds (7 days maximum)");
 
         try
         {
+            // Check if bucket exists, create if it doesn't
+            var bucketExists = await minioClient.BucketExistsAsync(new BucketExistsArgs()
+                .WithBucket(bucketID));
+
+            if (!bucketExists)
+            {
+                await minioClient.MakeBucketAsync(new MakeBucketArgs()
+                    .WithBucket(bucketID));
+            }
+
             var uploadUrl = await minioClient.PresignedPutObjectAsync(new PresignedPutObjectArgs()
                 .WithBucket(bucketID)
                 .WithObject(imageName)
-                .WithExpiry(expirySeconds))
-                .ConfigureAwait(false);
+                .WithExpiry(expirySeconds));
 
             return Ok(uploadUrl);
         }
@@ -157,5 +182,15 @@ public class ImageUploadController : ControllerBase
         // No debe empezar o terminar con guión o punto
         return System.Text.RegularExpressions.Regex.IsMatch(bucketName, @"^[a-z0-9][a-z0-9\-\.]*[a-z0-9]$") ||
                System.Text.RegularExpressions.Regex.IsMatch(bucketName, @"^[a-z0-9]$");
+    }
+
+    /// <summary>
+    /// Valida que el tiempo de expiración esté dentro de los límites permitidos
+    /// </summary>
+    /// <param name="expirySeconds">Tiempo de expiración en segundos</param>
+    /// <returns>True si es válido, False si está fuera de los límites</returns>
+    private static bool IsValidExpiryTime(int expirySeconds)
+    {
+        return expirySeconds >= 1 && expirySeconds <= 604800;
     }
 }

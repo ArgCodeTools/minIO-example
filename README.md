@@ -6,12 +6,31 @@ Pruebas con MinIO y ASP.NET Core.
 
 ### 1. Levantar MinIO
 ```powershell
-docker run -d --name minio -p 9000:9000 -p 9001:9001 -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin -v ${HOME}/minio/data:/data quay.io/minio/minio server /data --console-address ":9001"
+docker run -d `
+  --name minio `
+  -p 9000:9000 `
+  -p 9001:9001 `
+  -e MINIO_ROOT_USER=minioadmin `
+  -e MINIO_ROOT_PASSWORD=minioadmin `
+  -v /minio/data:/data `
+  quay.io/minio/minio server /data --console-address ":9001"
 ```
+
+**Explicación de parámetros:**
+- `-d` : Ejecuta el contenedor en modo detached (en segundo plano)
+- `--name minio` : Asigna el nombre "minio" al contenedor
+- `-p 9000:9000` : Mapea el puerto 9000 del contenedor al puerto 9000 del host (API de MinIO)
+- `-p 9001:9001` : Mapea el puerto 9001 del contenedor al puerto 9001 del host (Consola web)
+- `-e MINIO_ROOT_USER=minioadmin` : Establece el usuario administrador
+- `-e MINIO_ROOT_PASSWORD=minioadmin` : Establece la contraseña del administrador
+- `-v /minio/data:/data` : Monta un volumen para persistir los datos
+- `quay.io/minio/minio` : Imagen oficial de MinIO
+- `server /data` : Inicia MinIO como servidor de almacenamiento usando `/data` como directorio de almacenamiento
+- `--console-address ":9001"` : Especifica la dirección de la consola web de administración
 
 ### 2. Configurar MinIO
 - **Console:** http://localhost:9001 (`minioadmin` / `minioadmin`)
-- Crear bucket `imagenes`
+- Crear bucket `mybucket`
 - Subir archivos de prueba
 
 ### 3. Ejecutar API
@@ -53,7 +72,7 @@ docker stop minio     # Detener
 
 1. Ve a http://localhost:9001
 2. Inicia sesión con `minioadmin` / `minioadmin`
-3. Crea un bucket llamado `imagenes`
+3. Crea un bucket llamado `mybucket`
 4. Sube algunos archivos de prueba (opcional)
 
 ### 4. Ejecutar la API
@@ -69,41 +88,119 @@ La API estará disponible en:
 
 ## 📋 Endpoints Disponibles
 
-### 🔽 **Descargar / Consultar**
+### 🔽 **Descargar / Consultar Imágenes**
 
 | Método | Endpoint | Descripción |
 |--------|----------|-------------|
-| `GET` | `/api/example/presigned-url` | Genera URL presignada para descargar (1 hora) |
-| `GET` | `/api/example/presigned-url-custom-expiry` | URL presignada con expiración personalizada |
-| `GET` | `/api/example/list-objects` | Lista archivos en un bucket |
-| `GET` | `/api/example/bucket-exists` | Verifica si existe un bucket |
-| `GET` | `/api/example/object-exists` | Verifica si existe un archivo |
+| `GET` | `/api/ImageDownload/url` | Genera URL presignada (1 hora) con verificación |
+| `GET` | `/api/ImageDownload/url-custom-expiry` | URL presignada con expiración personalizada |
+| `GET` | `/api/ImageDownload/secure-url` | URL segura + metadatos (solo si existe) |
+| `GET` | `/api/ImageDownload/validate` | Validación completa con detalles |
+| `GET` | `/api/ImageDownload/exists` | Verifica si existe una imagen (true/false) |
+| `GET` | `/api/ImageDownload/list` | Lista todas las imágenes en un bucket |
+| `GET` | `/api/ImageDownload/bucket-exists` | Verifica si existe un bucket |
+| `GET` | `/api/ImageDownload/info` | Obtiene metadatos de una imagen específica |
 
-### 📤 **Subir**
+### 📤 **Subir Imágenes**
 
 | Método | Endpoint | Descripción |
 |--------|----------|-------------|
-| `POST` | `/api/example/upload` | Sube archivo con nombre original |
-| `POST` | `/api/example/upload-with-custom-name` | Sube archivo con nombre personalizado |
-| `GET` | `/api/example/upload-url` | Genera URL presignada para upload |
+| `POST` | `/api/ImageUpload/upload` | Sube imagen con nombre original |
+| `POST` | `/api/ImageUpload/upload-custom-name` | Sube imagen con nombre personalizado |
+| `POST` | `/api/ImageUpload/upload-with-folder` | Sube imagen organizándola en carpetas |
+| `GET` | `/api/ImageUpload/upload-url` | Genera URL presignada para upload |
+
+## 🔒 **Endpoint Recomendado: `/secure-url`**
+```bash
+GET /api/ImageDownload/secure-url?bucketID=mybucket&imageName=myimage.jpg&expirySeconds=3600
+```
+
+**Respuesta si existe:**
+```json
+{
+  "url": "https://localhost:9000/mybucket/myimage.jpg?X-Amz-Algorithm=...",
+  "expiresIn": 3600,
+  "expiresAt": "2025-10-27T15:30:00Z",
+  "imageInfo": {
+    "name": "myimage.jpg",
+    "size": 1024768,
+    "sizeFormatted": "1.0 MB",
+    "contentType": "image/jpeg",
+    "lastModified": "2025-10-27T14:30:00Z",
+    "eTag": "abc123..."
+  },
+  "bucketName": "mybucket",
+  "status": "Success"
+}
+```
+
+**Respuesta si no existe:**
+```json
+HTTP 404 - "Image 'myimage.jpg' does not exist in bucket 'mybucket'"
+```
+
+### 🔍 **Validación Completa: `/validate`**
+```bash
+GET /api/ImageDownload/validate?bucketID=mybucket&imageName=myimage.jpg
+```
+
+**Respuesta detallada:**
+```json
+{
+  "exists": false,
+  "reason": "ImageNotFound",
+  "message": "Image 'myimage.jpg' does not exist in bucket 'mybucket'",
+  "bucketName": "mybucket",
+  "imageName": "myimage.jpg",
+  "isImageExtension": true
+}
+```
 
 ## 🧪 Ejemplos de Uso
 
-### Usando curl
+### **Casos de Uso Principales**
 
 ```bash
-# Verificar si existe bucket
-curl "http://localhost:5135/api/example/bucket-exists?bucketID=imagenes"
+# 1. Validar imagen antes de generar URL
+curl "http://localhost:5135/api/ImageDownload/validate?bucketID=mybucket&imageName=myimage.jpg"
 
-# Listar archivos
-curl "http://localhost:5135/api/example/list-objects?bucketID=imagenes"
+# 2. Obtener URL segura (solo si existe)
+curl "http://localhost:5135/api/ImageDownload/secure-url?bucketID=mybucket&imageName=myimage.jpg&expirySeconds=7200"
 
-# Obtener URL de descarga
-curl "http://localhost:5135/api/example/presigned-url?bucketID=imagenes&objectName=mi_archivo.jpg"
+# 3. Verificación rápida de existencia
+curl "http://localhost:5135/api/ImageDownload/exists?bucketID=mybucket&imageName=myimage.jpg"
 
-# Subir archivo
-curl -X POST "http://localhost:5135/api/example/upload?bucketID=imagenes" \
-  -F "file=@mi_imagen.jpg"
+# 4. Listar todas las imágenes en un bucket
+curl "http://localhost:5135/api/ImageDownload/list?bucketID=mybucket"
+```
+
+### 📤 **Subir Imágenes**
+
+```bash
+# Subir imagen con nombre original
+curl -X POST "http://localhost:5135/api/ImageUpload/upload?bucketID=mybucket" \
+  -F "file=@myimage.jpg"
+
+# Subir con nombre personalizado
+curl -X POST "http://localhost:5135/api/ImageUpload/upload-custom-name?bucketID=mybucket&customName=custom_image" \
+  -F "file=@myimage.jpg"
+
+# Subir organizando en carpetas
+curl -X POST "http://localhost:5135/api/ImageUpload/upload-with-folder?bucketID=mybucket&folder=photos/2025" \
+  -F "file=@myimage.jpg"
+```
+
+### **Endpoints con Verificación**
+
+```bash
+# URL presignada con verificación automática
+curl "http://localhost:5135/api/ImageDownload/url?bucketID=mybucket&imageName=myimage.jpg"
+
+# URL presignada sin verificación (comportamiento anterior)
+curl "http://localhost:5135/api/ImageDownload/url?bucketID=mybucket&imageName=myimage.jpg&skipExistenceCheck=true"
+
+# URL con expiración personalizada y verificación
+curl "http://localhost:5135/api/ImageDownload/url-custom-expiry?bucketID=mybucket&imageName=myimage.jpg&expirySeconds=1800"
 ```
 
 ### Usando el archivo .http
@@ -164,15 +261,36 @@ docker ps
 minIO-example/
 ├── minIO-example.API/
 │   ├── Controllers/
-│   │   ├── ExampleController.cs          # Endpoints principales
-│   │   └── ExampleFactoryController.cs   # Usando factory pattern
+│   │   ├── ImageDownloadController.cs    # 🔽 Descargar imágenes (URLs seguras)
+│   │   └── ImageUploadController.cs      # 📤 Subir imágenes
 │   ├── Program.cs                        # Configuración de la app
 │   ├── minIO-example.API.http            # Ejemplos de requests
 │   └── minIO-example.API.csproj
-├── minIO-example.Console/
-│   └── Program.cs                        # Aplicación de consola
 └── README.md                             # Este archivo
 ```
+
+## **Características Principales**
+
+### ✅ **URLs Seguras**
+- Verificación automática de existencia antes de generar URLs
+- Respuestas `404 Not Found` en lugar de URLs inválidas
+- Metadatos incluidos en respuestas de URLs seguras
+
+### 🔍 **Validación Robusta**
+- Endpoint `/validate` con información detallada
+- Verificación de buckets y objetos por separado
+- Información sobre tipo de archivo y extensiones
+
+### 📸 **Gestión de Imágenes**
+- Soporte para formatos: JPG, JPEG, PNG, GIF, BMP, WEBP
+- Organización en carpetas
+- Nombres personalizados para archivos
+- Información de tamaño formateada (KB, MB, GB)
+
+### 🔄 **Compatibilidad**
+- Endpoints existentes mantienen compatibilidad
+- Parámetro opcional para omitir verificaciones
+- Migración gradual sin romper funcionalidad existente
 
 ## 🔧 Tecnologías Utilizadas
 
@@ -209,4 +327,9 @@ Para producción:
 
 ### Bucket no existe
 - Crea el bucket desde MinIO Console (http://localhost:9001)
-- O usa la API para crear buckets programáticamente
+- Usa `/bucket-exists` para verificar antes de usar
+
+### Imagen no encontrada
+- Usa `/validate` para diagnóstico completo
+- Usa `/list` para ver qué imágenes están disponibles
+- Verifica extensiones válidas: JPG, JPEG, PNG, GIF, BMP, WEBP

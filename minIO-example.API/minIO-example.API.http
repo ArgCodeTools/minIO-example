@@ -2,75 +2,114 @@
 @minIO_example.API_HostAddress_HTTP = http://localhost:5135
 
 # MinIO Example API - Endpoints de prueba
-# Asegúrate de que tu servidor MinIO esté ejecutándose en localhost:9000 (HTTPS) o localhost:9001 (Console)
-# y que el bucket 'imagenes' exista
+# Asegúrate de que tu servidor MinIO esté ejecutándose en localhost:9000
+# y que el bucket 'mybucket' exista
 
-### 1. Generar URL presignada para descargar (1 hora de expiración) - HTTPS
-GET {{minIO_example.API_HostAddress}}/api/example/presigned-url?bucketID=imagenes&objectName=perro_negro.png
+##################################
+# 🔽 DESCARGAR / CONSULTAR IMÁGENES
+##################################
+
+### 1. URL segura + metadatos (solo si la imagen existe) - RECOMENDADO
+GET {{minIO_example.API_HostAddress_HTTP}}/api/ImageDownload/secure-url?bucketID=mybucket&imageName=myimage.jpg&expirySeconds=3600
 Accept: application/json
 
-### 1b. Generar URL presignada para descargar (1 hora de expiración) - HTTP (fallback)
-GET {{minIO_example.API_HostAddress_HTTP}}/api/example/presigned-url?bucketID=imagenes&objectName=perro_negro.png
+### 2. Validación completa con detalles
+GET {{minIO_example.API_HostAddress_HTTP}}/api/ImageDownload/validate?bucketID=mybucket&imageName=myimage.jpg
 Accept: application/json
 
-### 2. Generar URL presignada con expiración personalizada (30 minutos)
-GET {{minIO_example.API_HostAddress}}/api/example/presigned-url-custom-expiry?bucketID=imagenes&objectName=perro_negro.png&expirySeconds=1800
+### 3. Generar URL presignada (1 hora) - con verificación automática
+GET {{minIO_example.API_HostAddress_HTTP}}/api/ImageDownload/url?bucketID=mybucket&imageName=myimage.jpg
 Accept: application/json
 
-### 3. Listar todos los objetos en un bucket
-GET {{minIO_example.API_HostAddress}}/api/example/list-objects?bucketID=imagenes
+### 4. URL presignada con expiración personalizada (30 minutos)
+GET {{minIO_example.API_HostAddress_HTTP}}/api/ImageDownload/url-custom-expiry?bucketID=mybucket&imageName=myimage.jpg&expirySeconds=1800
 Accept: application/json
 
-### 4. Listar objetos con prefijo (filtrar por carpeta)
-GET {{minIO_example.API_HostAddress}}/api/example/list-objects?bucketID=imagenes&prefix=fotos/
+### 5. URL presignada SIN verificación (comportamiento anterior)
+GET {{minIO_example.API_HostAddress_HTTP}}/api/ImageDownload/url?bucketID=mybucket&imageName=myimage.jpg&skipExistenceCheck=true
 Accept: application/json
 
-### 5. Verificar si existe un bucket
-GET {{minIO_example.API_HostAddress}}/api/example/bucket-exists?bucketID=imagenes
+### 6. Verificar si existe una imagen (true/false)
+GET {{minIO_example.API_HostAddress_HTTP}}/api/ImageDownload/exists?bucketID=mybucket&imageName=myimage.jpg
 Accept: application/json
 
-### 6. Verificar si existe un archivo específico
-GET {{minIO_example.API_HostAddress}}/api/example/object-exists?bucketID=imagenes&objectName=perro_negro.png
+### 7. Listar todas las imágenes en un bucket
+GET {{minIO_example.API_HostAddress_HTTP}}/api/ImageDownload/list?bucketID=mybucket
 Accept: application/json
 
-### 7. Subir archivo (usar nombre original) - NOTA: Requiere interfaz gráfica o herramienta que soporte multipart/form-data
-# POST {{minIO_example.API_HostAddress}}/api/example/upload?bucketID=imagenes
+### 8. Listar imágenes en una carpeta específica
+GET {{minIO_example.API_HostAddress_HTTP}}/api/ImageDownload/list?bucketID=mybucket&folder=photos/
+Accept: application/json
+
+### 9. Verificar si existe un bucket
+GET {{minIO_example.API_HostAddress_HTTP}}/api/ImageDownload/bucket-exists?bucketID=mybucket
+Accept: application/json
+
+### 10. Obtener metadatos de una imagen específica
+GET {{minIO_example.API_HostAddress_HTTP}}/api/ImageDownload/info?bucketID=mybucket&imageName=myimage.jpg
+Accept: application/json
+
+##################################
+# 📤 SUBIR IMÁGENES
+##################################
+
+### 11. Subir imagen con nombre original
+# POST {{minIO_example.API_HostAddress_HTTP}}/api/ImageUpload/upload?bucketID=mybucket
 # Content-Type: multipart/form-data
 # 
 # --boundary
-# Content-Disposition: form-data; name="file"; filename="mi_imagen.jpg"
+# Content-Disposition: form-data; name="file"; filename="myimage.jpg"
 # Content-Type: image/jpeg
 # 
 # [datos del archivo]
 # --boundary--
 
-### 8. Generar URL presignada para subir archivo (cliente puede subir directamente a MinIO)
-GET {{minIO_example.API_HostAddress}}/api/example/upload-url?bucketID=imagenes&objectName=nueva_imagen.jpg&expirySeconds=3600
-Accept: application/json
-
-### 9. Subir archivo con nombre personalizado - NOTA: Requiere interfaz gráfica o herramienta que soporte multipart/form-data
-# POST {{minIO_example.API_HostAddress}}/api/example/upload-with-custom-name?bucketID=imagenes&objectName=mi_foto_personalizada.jpg
+### 12. Subir imagen con nombre personalizado
+# POST {{minIO_example.API_HostAddress_HTTP}}/api/ImageUpload/upload-custom-name?bucketID=mybucket&customName=custom_image
 # Content-Type: multipart/form-data
 # 
 # --boundary
-# Content-Disposition: form-data; name="file"; filename="archivo_original.jpg"
+# Content-Disposition: form-data; name="file"; filename="myimage.jpg"
 # Content-Type: image/jpeg
 # 
 # [datos del archivo]
 # --boundary--
 
-### 10. Ejemplo de uso completo: Verificar bucket, listar archivos y obtener URL
-GET {{minIO_example.API_HostAddress}}/api/example/bucket-exists?bucketID=imagenes
+### 13. Subir imagen organizándola en carpetas
+# POST {{minIO_example.API_HostAddress_HTTP}}/api/ImageUpload/upload-with-folder?bucketID=mybucket&folder=photos/2025
+# Content-Type: multipart/form-data
+# 
+# --boundary
+# Content-Disposition: form-data; name="file"; filename="myimage.jpg"
+# Content-Type: image/jpeg
+# 
+# [datos del archivo]
+# --boundary--
+
+### 14. Generar URL presignada para upload (cliente puede subir directamente)
+GET {{minIO_example.API_HostAddress_HTTP}}/api/ImageUpload/upload-url?bucketID=mybucket&imageName=myimage.jpg&expirySeconds=3600
+Accept: application/json
+
+##################################
+# 🧪 FLUJO DE TRABAJO COMPLETO
+##################################
+
+### 15. Flujo recomendado: Verificar → Validar → Obtener URL segura
+
+# Paso 1: Verificar que el bucket existe
+GET {{minIO_example.API_HostAddress_HTTP}}/api/ImageDownload/bucket-exists?bucketID=mybucket
 Accept: application/json
 
 ###
 
-GET {{minIO_example.API_HostAddress}}/api/example/list-objects?bucketID=imagenes
+# Paso 2: Validar la imagen con detalles completos
+GET {{minIO_example.API_HostAddress_HTTP}}/api/ImageDownload/validate?bucketID=mybucket&imageName=myimage.jpg
 Accept: application/json
 
 ###
 
-GET {{minIO_example.API_HostAddress}}/api/example/presigned-url?bucketID=imagenes&objectName=perro_negro.png
+# Paso 3: Obtener URL segura (solo si existe)
+GET {{minIO_example.API_HostAddress_HTTP}}/api/ImageDownload/secure-url?bucketID=mybucket&imageName=myimage.jpg&expirySeconds=7200
 Accept: application/json
 
 ###
