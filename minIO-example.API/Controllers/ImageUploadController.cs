@@ -26,11 +26,9 @@ public class ImageUploadController : ControllerBase
         if (file == null || file.Length == 0)
             return BadRequest("No image uploaded");
 
-        // Validar nombre del bucket
         if (!IsValidBucketName(bucketID))
             return BadRequest("Bucket name must be lowercase, only letters, numbers, hyphens and dots allowed. Example: 'my-images' or 'perros'");
 
-        // Validar que sea una imagen
         if (!IsImageFile(file))
             return BadRequest("Only image files are allowed (JPG, PNG, GIF, BMP, WEBP)");
 
@@ -68,11 +66,9 @@ public class ImageUploadController : ControllerBase
         if (file == null || file.Length == 0)
             return BadRequest("No image uploaded");
 
-        // Validar nombre del bucket
         if (!IsValidBucketName(bucketID))
             return BadRequest("Bucket name must be lowercase, only letters, numbers, hyphens and dots allowed. Example: 'my-images' or 'perros'");
 
-        // Validar que sea una imagen
         if (!IsImageFile(file))
             return BadRequest("Only image files are allowed (JPG, PNG, GIF, BMP, WEBP)");
 

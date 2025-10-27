@@ -32,7 +32,7 @@ public class ImageDownloadController : ControllerBase
             var imageUrl = await minioClient.PresignedGetObjectAsync(new PresignedGetObjectArgs()
                     .WithBucket(bucketID)
                     .WithObject(imageName)
-                    .WithExpiry(3600)) // 1 hora
+                    .WithExpiry(3600)) // 1 hour
                 .ConfigureAwait(false);
 
             return Ok(imageUrl);
@@ -54,9 +54,8 @@ public class ImageDownloadController : ControllerBase
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetImageUrlWithCustomExpiry(string bucketID, string imageName, int expirySeconds = 3600)
     {
-        // Validar límites de expiración
         if (expirySeconds < 1 || expirySeconds > 604800)
-            return BadRequest("expirySeconds debe estar entre 1 y 604800 segundos (7 días máximo)");
+            return BadRequest("expirySeconds must be between 1 and 604800 seconds (7 days maximum)");
 
         try
         {
@@ -92,7 +91,6 @@ public class ImageDownloadController : ControllerBase
                 .WithBucket(bucketID)
                 .WithPrefix(folder)))
             {
-                // Filtrar solo archivos que parezcan imágenes por extensión
                 if (IsImageExtension(item.Key))
                 {
                     images.Add(item.Key);

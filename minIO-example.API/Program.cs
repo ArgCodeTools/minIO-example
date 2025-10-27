@@ -1,12 +1,7 @@
 using Minio;
 
-string endpoint = "localhost:9000";
-string accessKey = "minioadmin";
-string secretKey = "minioadmin";
-
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container
 builder.Services.AddControllers();
 
 // Add Swagger/OpenAPI
@@ -20,19 +15,22 @@ builder.Services.AddSwaggerGen(c =>
         Description = "API para demostrar operaciones con MinIO - Upload y Download de archivos"
     });
     
-    // Incluir comentarios XML en la documentación
     var xmlFilename = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
     c.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFilename));
 });
 
-// Add Minio using the custom endpoint and configure additional settings for default MinioClient initialization
+// Add Minio using configuration
+var minioConfig = builder.Configuration.GetSection("MinIO");
+string endpoint = minioConfig["Endpoint"] ?? "localhost:9000";
+string accessKey = minioConfig["AccessKey"] ?? "minioadmin";
+string secretKey = minioConfig["SecretKey"] ?? "minioadmin";
+bool useSSL = minioConfig.GetValue<bool>("UseSSL");
+
 builder.Services.AddMinio(configureClient => configureClient
     .WithEndpoint(endpoint)
     .WithCredentials(accessKey, secretKey)
-    .WithSSL(false) // Deshabilita SSL/HTTPS para usar HTTP
+    .WithSSL(useSSL)
     .Build());
-
-// NOTE: SSL and Build are called by the build-in services already.
 
 var app = builder.Build();
 
@@ -42,6 +40,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+// Enable HTTPS redirection
+app.UseHttpsRedirection();
 
 app.MapControllers();
 

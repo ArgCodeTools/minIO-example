@@ -1,11 +1,16 @@
-@minIO_example.API_HostAddress = http://localhost:5135
+@minIO_example.API_HostAddress = https://localhost:7282
+@minIO_example.API_HostAddress_HTTP = http://localhost:5135
 
 # MinIO Example API - Endpoints de prueba
-# Asegúrate de que tu servidor MinIO esté ejecutándose en localhost:9000
+# Asegúrate de que tu servidor MinIO esté ejecutándose en localhost:9000 (HTTPS) o localhost:9001 (Console)
 # y que el bucket 'imagenes' exista
 
-### 1. Generar URL presignada para descargar (1 hora de expiración)
+### 1. Generar URL presignada para descargar (1 hora de expiración) - HTTPS
 GET {{minIO_example.API_HostAddress}}/api/example/presigned-url?bucketID=imagenes&objectName=perro_negro.png
+Accept: application/json
+
+### 1b. Generar URL presignada para descargar (1 hora de expiración) - HTTP (fallback)
+GET {{minIO_example.API_HostAddress_HTTP}}/api/example/presigned-url?bucketID=imagenes&objectName=perro_negro.png
 Accept: application/json
 
 ### 2. Generar URL presignada con expiración personalizada (30 minutos)
